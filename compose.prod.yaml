@@ -1,0 +1,47 @@
+# Compose file for the server.
+# Run it only with this file, so compose.override.yaml (dev settings) is not used:
+#   docker compose -f compose.prod.yaml up -d --build
+services:
+  backend:
+    build:
+      context: ./backend
+    # The proxy finds the backend by this name: http://shelters_api:8000
+    container_name: shelters_api
+    env_file:
+      - .env
+    # No "ports": the backend is not open to the internet directly,
+    # only the proxy (in the proxy_net network) can reach it
+    networks:
+      - default
+      - proxy_net
+    # Start again after a crash or a server reboot
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    # Unique name: other projects on the server can also have a "db".
+    # The backend connects to this name (see DATABASE_URL in .env)
+    container_name: shelters_db
+    env_file:
+      - .env
+    # No "ports" here: the database is not open to the internet,
+    # only the backend container can connect to it
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  # Network of the Nginx proxy on the server, it already exists
+  proxy_net:
+    external: true
