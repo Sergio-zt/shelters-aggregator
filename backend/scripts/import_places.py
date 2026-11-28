@@ -18,6 +18,10 @@ from sqlalchemy.orm import selectinload
 from backend.app.db.database import SessionLocal
 from backend.app.models.places import City, District, Facility, Place
 
+# Place has a relationship to Review, so this model must be loaded too.
+# The app loads it by itself, but this script runs without the app
+import backend.app.models.reviews  # noqa: F401
+
 CITY_NAME = {"uk": "Київ", "en": "Kyiv"}
 
 # Kyiv borders (approximately). The analyst got coordinates by address,
