@@ -29,7 +29,8 @@ async def visitor(response: Response, visitor_id: str | None = Cookie(default=No
             key="visitor_id",
             value=visitor_id,
             httponly=True,
-            samesite="lax",
+            samesite="none",
+            secure=True,
         )
 
     return {"visitor_id": visitor_id}
