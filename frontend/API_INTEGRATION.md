@@ -210,3 +210,16 @@ true, 427 availability unknown, 403 Wi-Fi. These counts describe source claims,
 not real-time opening status. Name/icon_name DTO additions remain backend work.
 54 tests and full frontend check pass, including independent/combined filters,
 explicit false, missing data, stable icon codes and old-label compatibility.
+
+## Public deployment verification (2026-11-29)
+
+Source integration commit: `2927d71`; Pages artifact commit: `f839a38`.
+GitHub Pages deployment completed successfully. Browser checks on localhost:5173
+and the published Pages URL loaded the real catalog, map clusters and details
+without console errors. Local EN switching and address search for «Палладіна»
+returned real results. Searching «Академмістечко» returned no matches despite
+that name being in the catalog: the public search contract describes matching
+address/type, so name search remains a backend follow-up. Missing English
+object fields correctly fall back to Ukrainian; interface translations are local.
+Cookie attributes and credentialed transport were checked, but persistence under
+browser third-party cookie blocking was not independently verified.
