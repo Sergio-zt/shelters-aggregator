@@ -167,13 +167,33 @@ test('details reject another shelter ID while allowing numeric backend IDs', asy
   );
 });
 
-test('view analytics posts to the selected shelter without a payload', async () => {
+test('view analytics initializes visitor before posting once, with credentials', async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
   const api = createHttpApi('/api', (async (url, init) => {
-    assert.equal(String(url), '/api/places/42/views');
-    assert.equal(init?.method, 'POST');
-    assert.equal(init?.credentials, 'include');
-    assert.equal(init?.body, undefined);
+    calls.push({ url: String(url), init });
     return new Response(null, { status: 201 });
   }) as typeof fetch);
   await api.recordShelterView('42');
+  assert.deepEqual(
+    calls.map((c) => c.url),
+    ['/api/visitor', '/api/places/42/views'],
+  );
+  assert.deepEqual(
+    calls.map((c) => c.init?.method),
+    ['GET', 'POST'],
+  );
+  assert.ok(
+    calls.every(
+      (c) => c.init?.credentials === 'include' && c.init?.body === undefined,
+    ),
+  );
+});
+test('visitor initialization failure does not send or retry view analytics', async () => {
+  let calls = 0;
+  const api = createHttpApi('/api', (async () => {
+    calls++;
+    return new Response('', { status: 503 });
+  }) as typeof fetch);
+  await assert.rejects(api.recordShelterView('42'));
+  assert.equal(calls, 1);
 });

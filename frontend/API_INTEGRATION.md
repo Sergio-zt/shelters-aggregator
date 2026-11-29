@@ -1,8 +1,25 @@
 # Frontend / backend integration
 
-Current state: 2026-11-23. The HTTP transport connects to the repository FastAPI
-backend. Mock remains the default for a fresh checkout; select HTTP locally.
-The three records used for local verification are synthetic, not verified shelters.
+Current state: 2026-11-29. Public API: https://shelters-api.robik.net,
+Swagger: https://shelters-api.robik.net/docs. Pages builds explicitly use HTTP.
+For local development copy `.env.example` to `.env.local` and run `npm run dev`
+at http://localhost:5173 (the backend CORS allowlist includes this origin).
+Without environment configuration the transport still defaults to mock.
+
+Verified public catalog: 3605 records, all accepted by the adapter in UK/EN.
+Catalog and details now include `name`. Facility `icon_name` is still absent;
+the existing aliases for localized names remain necessary. All fetches include
+credentials. View tracking now initializes `/visitor` before POSTing a view;
+visitor failure does not retry or post a view, and does not block the details UI.
+The server sets Secure, HttpOnly, SameSite=None cookies; browser third-party
+cookie policies can still affect persistence. Language preferences remain local
+until a user preference endpoint is supplied; translations are local JSON.
+
+Validation: 55 unit tests, ESLint, TypeScript/Vite build, Prettier, Pages build;
+public catalog/filter/detail requests and local browser catalog/details.
+No synthetic reviews or suggestions were submitted to production.
+
+The following Docker instructions are an alternative for a local backend.
 
 ## Start with the project Docker environment
 
@@ -37,7 +54,7 @@ From `frontend`, use Node 22.12+:
 
 ```sh
 npm ci
-npm run dev -- --port 4173 --strictPort
+npm run dev
 ```
 
 Vite proxies `/api/*` to `http://127.0.0.1:8000/*`, removing the prefix and preserving

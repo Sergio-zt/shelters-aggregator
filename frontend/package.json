@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "vite --host localhost --port 5173 --strictPort",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --import tsx --test src/*.test.ts src/features/shelters/*.test.ts src/api/*.test.ts src/i18n/*.test.ts",
@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "check": "npm run lint && npm run build && npm test && npm run format:check",
-    "build:pages": "tsc -b && VITE_API_MODE=mock vite build --base=/shelters-aggregator/ --outDir=dist-pages"
+    "build:pages": "tsc -b && VITE_API_MODE=http VITE_API_BASE_URL=https://shelters-api.robik.net vite build --base=/shelters-aggregator/ --outDir=dist-pages",
+    "build:pages:mock": "tsc -b && VITE_API_MODE=mock vite build --base=/shelters-aggregator/ --outDir=dist-pages"
   },
   "dependencies": {
     "maplibre-gl": "^6.16.0",

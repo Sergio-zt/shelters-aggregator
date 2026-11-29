@@ -92,6 +92,7 @@ export function createHttpApi(
       return value.districts;
     },
     recordShelterView: async (id, o) => {
+      await request('/visitor', o);
       await request(`/places/${encodeURIComponent(id)}/views`, o, 'POST');
     },
     getShelter: async (id, o) => {
