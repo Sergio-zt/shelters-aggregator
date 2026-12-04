@@ -17,7 +17,7 @@ import {
   Spinner,
 } from './components/UiIcons';
 import { FilterIcon } from './components/FilterIcon';
-import { api } from './api';
+import { api, apiMode } from './api';
 import { adaptPlaces, type SearchPlace } from './api/adapters';
 import { useShelterDetails } from './hooks/useShelterDetails';
 import { useShelterCatalog } from './hooks/useShelterCatalog';
@@ -374,6 +374,11 @@ export default function App() {
   };
   return (
     <NavigationGuardContext.Provider value={register}>
+      {apiMode === 'mock' && (
+        <div className="demo-mode-banner" role="note">
+          {t('demoMode.notice')}
+        </div>
+      )}
       <div
         className="workspace"
         onClickCapture={(event) => {

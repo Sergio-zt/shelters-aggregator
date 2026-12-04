@@ -4,7 +4,9 @@ Current state: 2026-11-29. Public API: https://shelters-api.robik.net,
 Swagger: https://shelters-api.robik.net/docs. Pages builds explicitly use HTTP.
 For local development copy `.env.example` to `.env.local` and run `npm run dev`
 at http://localhost:5173 (the backend CORS allowlist includes this origin).
-Without environment configuration the transport still defaults to mock.
+Without environment configuration the transport defaults to HTTP at `/api`.
+Only explicit `VITE_API_MODE=mock` enables fictional records; a persistent
+localized DEMO banner identifies that mode. API failures never enable mock.
 
 Verified public catalog: 3605 records, all accepted by the adapter in UK/EN.
 Catalog and details now include `name`. Facility `icon_name` is still absent;

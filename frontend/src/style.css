@@ -1612,3 +1612,22 @@ li {
     gap: 6px;
   }
 }
+
+/* Keep demo status visible above drawers without intercepting controls. */
+.demo-mode-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  max-width: 100%;
+  padding: 2px 12px;
+  border-radius: 0 0 8px 8px;
+  background: #ffdf80;
+  color: #362600;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}

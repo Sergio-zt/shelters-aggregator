@@ -4,14 +4,15 @@ React + TypeScript frontend implementation of the [Kyiv Shelter Finder Figma des
 
 The frontend supports mock previews and a real FastAPI backend. The live basemap
 uses MapLibre and OpenFreeMap; shelter pins use API coordinates in HTTP mode.
-Local verification currently uses synthetic shelter records. General geocoding
+The deployed site uses the public API at https://shelters-api.robik.net. General geocoding
 and walking routing are not connected. Ukrainian/English UI dictionaries are local;
 language preferences in HTTP mode are temporarily stored in the browser.
 
-## Current integration status — 2026-11-23
+## Current integration status — 2026-12-04
 
 The HTTP transport now connects catalog, search, details, feedback and suggestions
-to the repository backend. Fresh checkouts default to mock; enable HTTP in local env.
+to the repository backend. HTTP is the default, using `/api` unless VITE_API_BASE_URL is configured.
+Only explicit `VITE_API_MODE=mock` enables fictional data and a visible DEMO banner.
 Language preferences remain local until the backend provides an endpoint.
 See [API_INTEGRATION.md](API_INTEGRATION.md) for current setup, contracts and limits.
 Later dated sections below describe historical stages and verification snapshots.
@@ -21,11 +22,12 @@ Later dated sections below describe historical stages and verification snapshots
 Use Node.js 22.12+ (the bundled Codex runtime is also suitable).
 
 ```sh
-npm install
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-Open the URL printed by Vite, normally http://127.0.0.1:5173/. No API keys are needed in the default mock mode. See `.env.example` and `API_INTEGRATION.md` for the optional HTTP transport. The live map needs Internet access to `tiles.openfreemap.org` and WebGL support; the list remains usable if the basemap fails.
+Open http://localhost:5173/. Copy `.env.example` only if you do not already have `.env.local`; the example connects to the public API. Without env configuration, `/api` uses the local Vite proxy to port 8000. API errors never fall back to mock. See `API_INTEGRATION.md` for details. The live map needs Internet access to `tiles.openfreemap.org` and WebGL support; the list remains usable if the basemap fails.
 
 ```sh
 npm run build

@@ -1,7 +1,7 @@
 import { createMockApi } from './mock';
 import { createHttpApi } from './http';
-export const apiMode =
-  import.meta.env.VITE_API_MODE === 'http' ? 'http' : 'mock';
+import { resolveApiMode } from './mode';
+export const apiMode = resolveApiMode(import.meta.env.VITE_API_MODE);
 export const api =
   apiMode === 'http'
     ? createHttpApi(import.meta.env.VITE_API_BASE_URL || '/api')
