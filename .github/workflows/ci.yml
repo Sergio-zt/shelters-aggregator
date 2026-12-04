@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - run: python -m pip install poetry==2.2.1
+      - run: python -m pip install poetry==2.4.3
       - run: poetry install --with dev --no-root --no-interaction
       - run: poetry run black --check .
       - run: poetry run flake8 .

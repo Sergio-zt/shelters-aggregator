@@ -30,7 +30,7 @@ locally until a backend preference endpoint is available.
 ## Requirements
 
 - Frontend: Node.js **22.12+** and npm.
-- Backend without Docker: Python **3.14**, Poetry **2.2.1**, PostgreSQL.
+- Backend without Docker: Python **3.14**, Poetry **2.4.3**, PostgreSQL.
 - Full local stack: Docker Engine/Desktop with Docker Compose; Compose uses
   Python 3.14 and PostgreSQL 17. Node is still needed for the frontend.
 
