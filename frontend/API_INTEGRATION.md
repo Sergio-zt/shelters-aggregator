@@ -239,5 +239,16 @@ The first App refactoring extracts initial preview configuration into
 map-bounds precedence and filter behavior remain unchanged. Five regression
 tests cover radius, ordering, source immutability, bounds precedence and preview
 state; the frontend suite now has 64 tests. Browser checked real catalog and
-176 ramp-filter results without console errors. Search coordination and drawer
-composition remain in App for subsequent, separately reviewed changes.
+176 ramp-filter results without console errors. Search coordination and drawer composition were the next extraction step.
+
+Search coordination now lives in `hooks/useSearchController.ts`: query/selection,
+localized selected-place label, request state, dismissal, input focus and search
+panel presence. `features/shelters/AppOverlays.tsx` renders the existing drawers
+and their exit transition wrapper; App retains cross-feature navigation callbacks.
+No API contract, request pagination, motion timing or styles changed.
+
+Validation: 64 tests, lint, TypeScript/Vite and Prettier; browser checked address
+search, choosing a result, Escape restoring the previous choice, EN→UK label,
+details→feedback→details, and mobile menu→suggestion→close. Exit state remained
+mounted during transition and was then removed, with no console errors or
+horizontal overflow at 390 px. No review or suggestion was submitted.

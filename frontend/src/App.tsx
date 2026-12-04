@@ -3,7 +3,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -17,14 +16,13 @@ import {
   Spinner,
 } from './components/UiIcons';
 import { FilterIcon } from './components/FilterIcon';
-import { api, apiMode } from './api';
-import { adaptPlaces, type SearchPlace } from './api/adapters';
+import { apiMode } from './api';
+import type { SearchPlace } from './api/adapters';
 import { useShelterDetails } from './hooks/useShelterDetails';
 import { useShelterCatalog } from './hooks/useShelterCatalog';
 import { useProgressiveList } from './hooks/useProgressiveList';
-import { usePlaceSearch } from './hooks/usePlaceSearch';
+import { useSearchController } from './hooks/useSearchController';
 import { useI18n } from './i18n/I18nProvider';
-import { localizedText } from './i18n/catalog';
 import {
   demoMapCenter,
   demoUserCoordinates,
@@ -39,7 +37,6 @@ import { useSheet } from './hooks/useSheet';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useOverlay } from './hooks/useOverlay';
 import { usePresence } from './hooks/usePresence';
-import { useSearchDismiss } from './hooks/useSearchDismiss';
 import { useResponsiveLayout } from './hooks/useResponsiveLayout';
 import { usePanelTabOrder } from './hooks/usePanelTabOrder';
 import { useIdleMount } from './hooks/useIdleMount';
@@ -48,7 +45,6 @@ import {
   NavigationGuardContext,
   useGuardedNavigation,
 } from './hooks/useGuardedNavigation';
-import { DetailsState } from './features/shelters/DetailsState';
 import {
   countFilters,
   emptyFilters,
@@ -56,17 +52,8 @@ import {
   type Shelter,
 } from './features/shelters/model';
 import { SearchPanel } from './features/shelters/SearchPanel';
-import { FiltersSheet } from './features/shelters/FiltersSheet';
-import { ShelterDetails } from './features/shelters/ShelterDetails';
-import { FeedbackSheet } from './features/shelters/FeedbackSheet';
-import { LocationSheet } from './features/shelters/LocationSheet';
-import {
-  MenuSheet,
-  AboutSheet,
-  AddShelterSheet,
-  ConfirmationSheet,
-  type MenuView,
-} from './features/shelters/MenuSheets';
+import type { MenuView } from './features/shelters/MenuSheets';
+import { AppOverlays } from './features/shelters/AppOverlays';
 const DesignMap = lazy(() =>
   import('./components/DesignMap').then((module) => ({
     default: module.DesignMap,
@@ -77,7 +64,7 @@ export default function App() {
   const panelLayout = useResponsiveLayout();
   const mapEnabled = useIdleMount();
   usePanelTabOrder(panelLayout);
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const previewState = createPreviewState(preview, t);
   const catalog = useShelterCatalog();
   const { register, navigate } = useGuardedNavigation();
@@ -89,48 +76,24 @@ export default function App() {
     exiting,
     finishExit,
   } = usePresence(overlay);
-  const [query, setQuery] = useState(previewState.query);
-  const [searching, setSearching] = useState(previewState.searching);
-  const [chosenPlace, setChosenPlace] = useState<SearchPlace | null>(null);
-  const placeName = chosenPlace
-    ? localizedText(chosenPlace.labels, locale) || chosenPlace.name
-    : '';
-  const placeSearch = usePlaceSearch(query, searching);
-  const searchSnapshot = useMemo(
-    () =>
-      searching
-        ? {
-            query,
-            places: placeSearch.places,
-            loading: placeSearch.loading,
-            error: placeSearch.error,
-          }
-        : null,
-    [
-      searching,
-      query,
-      placeSearch.places,
-      placeSearch.loading,
-      placeSearch.error,
-    ],
-  );
-  const searchPresence = usePresence(searchSnapshot);
-  useEffect(() => {
-    if (preview !== 'results' || chosenPlace) return;
-    const controller = new AbortController();
-    api
-      .searchPlaces(t('place.zhytomyrska.name'), { signal: controller.signal })
-      .then((rows) => {
-        if (!controller.signal.aborted)
-          setChosenPlace(adaptPlaces(rows, locale)[0] ?? null);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [chosenPlace, locale, t]);
-  useEffect(() => {
-    if (!searching && chosenPlace)
-      setQuery(`${placeName}, ${t('common.city')}`);
-  }, [placeName, chosenPlace, searching, t]);
+  const {
+    query,
+    setQuery,
+    searching,
+    setSearching,
+    chosenPlace,
+    placeName,
+    placeSearch,
+    searchPresence,
+    inputRef,
+    cancelSearch,
+    chooseSearchPlace,
+  } = useSearchController({
+    initialQuery: previewState.query,
+    initialSearching: previewState.searching,
+    preview,
+    overlayVisible: displayedOverlay !== null,
+  });
   const [selectedId, setSelectedId] = useState<string | null>(
     previewState.selectedId,
   );
@@ -165,7 +128,6 @@ export default function App() {
   const [searchBounds, setSearchBounds] = useState<MapBounds | null>(null);
   const { ref: listRef, size: listSize } = useElementSize<HTMLElement>();
   const [mapError, setMapError] = useState(previewState.mapError);
-  const inputRef = useRef<HTMLInputElement>(null);
   const geo = useGeolocation();
   const nearby = geo.status === 'ready' || previewState.nearby;
   const { candidates, records } = useShelterResults(catalog.shelters, {
@@ -200,16 +162,6 @@ export default function App() {
     : isStateSheet
       ? (dragHeight ?? (stateCollapsed ? 48 : listSize.height))
       : listSize.height;
-  const cancelSearch = useCallback(() => {
-    setSearching(false);
-    setQuery(chosenPlace ? `${placeName}, ${t('common.city')}` : '');
-    inputRef.current?.blur();
-  }, [chosenPlace, placeName, t]);
-  useSearchDismiss(searching && displayedOverlay === null, cancelSearch);
-  useEffect(() => {
-    if (searching && displayedOverlay === null)
-      inputRef.current?.focus({ preventScroll: true });
-  }, [searching, displayedOverlay]);
   useEffect(() => {
     if (geo.status === 'ready') {
       setSearchBounds(null);
@@ -237,11 +189,7 @@ export default function App() {
     setOverlay(null);
     setSearchBounds(null);
     setMoved(false);
-    setChosenPlace(place);
-    setQuery(
-      `${localizedText(place.labels, locale) || place.name}, ${t('common.city')}`,
-    );
-    setSearching(false);
+    chooseSearchPlace(place);
     setSelected(null);
     setSheetSize('half');
     inputRef.current?.blur();
@@ -649,119 +597,34 @@ export default function App() {
               />
             )}
           </div>
-          {displayedOverlay && (
-            <div
-              className={`overlay-stage ${exiting ? 'overlay-stage--exiting' : ''}`}
-              inert={exiting}
-              aria-hidden={exiting || undefined}
-              onTransitionEnd={(event) => {
-                if (
-                  event.propertyName === 'transform' &&
-                  event.target instanceof HTMLElement &&
-                  event.target.classList.contains('overlay-motion')
-                )
-                  finishExit();
-              }}
-            >
-              <div className="overlay-motion">
-                {displayedOverlay === 'menu' && (
-                  <MenuSheet onClose={close} onNavigate={navigateMenu} />
-                )}
-                {displayedOverlay === 'about' && <AboutSheet onClose={close} />}
-                {displayedOverlay === 'add' && (
-                  <AddShelterSheet
-                    onClose={close}
-                    onComplete={() => {
-                      if (overlay === 'add') setOverlay('sent');
-                    }}
-                  />
-                )}
-                {displayedOverlay === 'filters' && (
-                  <FiltersSheet
-                    filters={filters}
-                    shelters={candidates}
-                    onClose={close}
-                    onApply={(value) => {
-                      setFilters(value);
-                      setSelected(null);
-                      close();
-                    }}
-                  />
-                )}
-                {displayedOverlay === 'details' &&
-                  selected &&
-                  (detailsMode !== 'ready' ||
-                  details.loading ||
-                  details.error ||
-                  !details.shelter ? (
-                    <DetailsState
-                      name={selected.name}
-                      loading={detailsMode === 'loading' || details.loading}
-                      onClose={close}
-                      onRetry={() => {
-                        setDetailsMode('ready');
-                        details.retry();
-                      }}
-                    />
-                  ) : (
-                    <ShelterDetails
-                      shelter={details.shelter}
-                      distance={nearby || Boolean(chosenPlace)}
-                      onClose={close}
-                      onFeedback={() =>
-                        openFeedback(details.shelter ?? selected)
-                      }
-                    />
-                  ))}
-                {displayedOverlay === 'feedback' && (
-                  <FeedbackSheet
-                    key={feedbackShelter?.id ?? 'site'}
-                    initialError={previewState.feedbackError}
-                    previewSending={previewState.feedbackSending}
-                    initialName={previewState.feedbackName}
-                    initialComment={previewState.feedbackComment}
-                    shelter={feedbackShelter}
-                    onClose={closeFeedback}
-                    onComplete={() => {
-                      if (overlay === 'feedback') setOverlay('feedback-sent');
-                    }}
-                  />
-                )}
-                {displayedOverlay === 'location' && (
-                  <LocationSheet
-                    blockedAgain={
-                      geo.blockedAgain || preview === 'location-blocked'
-                    }
-                    status={
-                      preview === 'denied' || preview === 'location-blocked'
-                        ? 'denied'
-                        : preview === 'outside'
-                          ? 'outside'
-                          : preview === 'location-unavailable'
-                            ? 'unavailable'
-                            : geo.status
-                    }
-                    steps={steps}
-                    onClose={close}
-                    onSearch={search}
-                    onLocate={geo.locate}
-                    onSteps={() => setSteps(true)}
-                  />
-                )}
-                {(displayedOverlay === 'sent' ||
-                  displayedOverlay === 'feedback-sent') && (
-                  <ConfirmationSheet
-                    feedback={displayedOverlay === 'feedback-sent'}
-                    onClose={
-                      displayedOverlay === 'feedback-sent'
-                        ? feedbackBackToMap
-                        : close
-                    }
-                  />
-                )}
-              </div>
-            </div>
-          )}
+          <AppOverlays
+            overlay={overlay}
+            displayedOverlay={displayedOverlay}
+            exiting={exiting}
+            finishExit={finishExit}
+            setOverlay={setOverlay}
+            close={close}
+            navigateMenu={navigateMenu}
+            filters={filters}
+            candidates={candidates}
+            setFilters={setFilters}
+            selected={selected}
+            setSelected={setSelected}
+            detailsMode={detailsMode}
+            setDetailsMode={setDetailsMode}
+            details={details}
+            distance={nearby || Boolean(chosenPlace)}
+            openFeedback={openFeedback}
+            feedbackShelter={feedbackShelter}
+            closeFeedback={closeFeedback}
+            feedbackBackToMap={feedbackBackToMap}
+            previewState={previewState}
+            preview={preview}
+            geo={geo}
+            steps={steps}
+            setSteps={setSteps}
+            search={search}
+          />
           <p className="desktop-prototype Caption-Regular">
             {t('app.prototype')}
             {preview ? ` · ${t('app.preview', { name: preview })}` : ''}
