@@ -197,3 +197,80 @@ test('visitor initialization failure does not send or retry view analytics', asy
   await assert.rejects(api.recordShelterView('42'));
   assert.equal(calls, 1);
 });
+
+test('suggestions initialize visitor and preserve the API payload and cancellation', async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const controller = new AbortController();
+  const api = createHttpApi('/api/', (async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(null, { status: 201 });
+  }) as typeof fetch);
+  await api.suggestShelter(
+    {
+      address: 'Тестова адреса',
+      type: 'Semi-basement',
+      facilities: ['wifi', 'ramp'],
+      details: 'Вхід з двору',
+    },
+    { signal: controller.signal },
+  );
+  assert.deepEqual(
+    calls.map((c) => c.url),
+    ['/api/visitor', '/api/suggestion'],
+  );
+  assert.deepEqual(JSON.parse(String(calls[1].init?.body)), {
+    address: 'Тестова адреса',
+    type: 'semi_basement',
+    facilities: ['wifi', 'ramp'],
+    details: 'Вхід з двору',
+  });
+  assert.ok(
+    calls.every(
+      (c) =>
+        c.init?.credentials === 'include' &&
+        c.init?.signal === controller.signal,
+    ),
+  );
+  assert.equal(calls[1].init?.method, 'POST');
+});
+
+test('suggestion visitor failures prevent writes; rate limits and server errors are not retried', async () => {
+  for (const status of [400, 429, 503]) {
+    for (const failVisitor of [true, false]) {
+      let calls = 0;
+      const api = createHttpApi('/api', (async () => {
+        calls++;
+        return new Response(null, {
+          status: failVisitor || calls === 2 ? status : 204,
+        });
+      }) as typeof fetch);
+      await assert.rejects(
+        api.suggestShelter({
+          address: 'Test',
+          type: null,
+          facilities: [],
+          details: '',
+        }),
+        (error: unknown) =>
+          error instanceof ApiError && error.status === status,
+      );
+      assert.equal(calls, failVisitor ? 1 : 2);
+    }
+  }
+});
+
+test('failed review writes surface rate limits without duplicate submission', async () => {
+  let calls = 0;
+  const api = createHttpApi(
+    '/api',
+    (async () =>
+      new Response(null, {
+        status: ++calls === 1 ? 204 : 429,
+      })) as typeof fetch,
+  );
+  await assert.rejects(
+    api.submitFeedback({ name: 'Test', comment: 'Test' }),
+    (error: unknown) => error instanceof ApiError && error.status === 429,
+  );
+  assert.equal(calls, 2);
+});
