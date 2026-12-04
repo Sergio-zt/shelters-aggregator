@@ -225,3 +225,19 @@ address/type, so name search remains a backend follow-up. Missing English
 object fields correctly fall back to Ukrainian; interface translations are local.
 Cookie attributes and credentialed transport were checked, but persistence under
 browser third-party cookie blocking was not independently verified.
+
+## Maintenance after mentor review (2026-12-04)
+
+HTTP is now the default; explicit mock builds show a localized DEMO notice.
+Root README describes the monorepo. GitHub CI checks both apps, migrations and
+backend tests on disposable PostgreSQL 17 (Python 3.14/Poetry 2.4.3), with no
+production credentials. Both jobs passed on `2394e3a`.
+
+The first App refactoring extracts initial preview configuration into
+`features/shelters/preview.ts` and geographic candidate selection into
+`catalogSelectors.ts`, consumed by `useShelterResults`. The current search,
+map-bounds precedence and filter behavior remain unchanged. Five regression
+tests cover radius, ordering, source immutability, bounds precedence and preview
+state; the frontend suite now has 64 tests. Browser checked real catalog and
+176 ramp-filter results without console errors. Search coordination and drawer
+composition remain in App for subsequent, separately reviewed changes.

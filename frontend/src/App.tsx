@@ -27,11 +27,11 @@ import { useI18n } from './i18n/I18nProvider';
 import { localizedText } from './i18n/catalog';
 import {
   demoMapCenter,
-  demoSearchRadiusMeters,
   demoUserCoordinates,
 } from './features/shelters/demoCoordinates';
-import { haversine } from './geo';
-import { withinMapBounds, type MapBounds } from './features/shelters/mapModel';
+import type { MapBounds } from './features/shelters/mapModel';
+import { createPreviewState, type Overlay } from './features/shelters/preview';
+import { useShelterResults } from './hooks/useShelterResults';
 import { useElementSize } from './hooks/useElementSize';
 import { IconButton, Button } from './components/ui/Button';
 import { ShelterCard } from './components/ShelterCard';
@@ -52,7 +52,6 @@ import { DetailsState } from './features/shelters/DetailsState';
 import {
   countFilters,
   emptyFilters,
-  matchesFilters,
   type Filters,
   type Shelter,
 } from './features/shelters/model';
@@ -73,69 +72,25 @@ const DesignMap = lazy(() =>
     default: module.DesignMap,
   })),
 );
-type Overlay =
-  | 'menu'
-  | 'about'
-  | 'add'
-  | 'filters'
-  | 'details'
-  | 'feedback'
-  | 'location'
-  | 'sent'
-  | 'feedback-sent'
-  | null;
-// Explicit visual preview scenarios for checking the Figma states without browser permissions.
 const preview = new URLSearchParams(window.location.search).get('preview');
-const previewOverlays: Record<string, Overlay> = {
-  menu: 'menu',
-  about: 'about',
-  add: 'add',
-  filters: 'filters',
-  details: 'details',
-  feedback: 'feedback',
-  location: 'location',
-  sent: 'sent',
-  'feedback-menu': 'feedback',
-  'feedback-ready': 'feedback',
-  'feedback-sending': 'feedback',
-  'feedback-menu-error': 'feedback',
-  'feedback-sent': 'feedback-sent',
-  'details-loading': 'details',
-  'details-error': 'details',
-  denied: 'location',
-  outside: 'location',
-  'location-unavailable': 'location',
-  'location-steps': 'location',
-  'location-blocked': 'location',
-  'feedback-error': 'feedback',
-};
 export default function App() {
   const panelLayout = useResponsiveLayout();
   const mapEnabled = useIdleMount();
   usePanelTabOrder(panelLayout);
   const { locale, t } = useI18n();
+  const previewState = createPreviewState(preview, t);
   const catalog = useShelterCatalog();
   const { register, navigate } = useGuardedNavigation();
   const [overlay, setOverlay, restoreOverlayFocus] = useOverlay<
     Exclude<Overlay, null>
-  >(previewOverlays[preview ?? ''] ?? null);
+  >(previewState.overlay);
   const {
     displayed: displayedOverlay,
     exiting,
     finishExit,
   } = usePresence(overlay);
-  const [query, setQuery] = useState(
-    preview === 'search'
-      ? t('search.exampleQuery')
-      : preview === 'search-empty'
-        ? 'Zzzzz'
-        : preview === 'results'
-          ? `${t('place.zhytomyrska.name')}, ${t('common.city')}`
-          : '',
-  );
-  const [searching, setSearching] = useState(
-    preview === 'search' || preview === 'search-empty',
-  );
+  const [query, setQuery] = useState(previewState.query);
+  const [searching, setSearching] = useState(previewState.searching);
   const [chosenPlace, setChosenPlace] = useState<SearchPlace | null>(null);
   const placeName = chosenPlace
     ? localizedText(chosenPlace.labels, locale) || chosenPlace.name
@@ -177,27 +132,10 @@ export default function App() {
       setQuery(`${placeName}, ${t('common.city')}`);
   }, [placeName, chosenPlace, searching, t]);
   const [selectedId, setSelectedId] = useState<string | null>(
-    [
-      'details',
-      'feedback',
-      'feedback-error',
-      'feedback-ready',
-      'picked',
-      'details-loading',
-      'details-error',
-    ].includes(preview ?? '')
-      ? 'metro-zhytomyrska'
-      : null,
+    previewState.selectedId,
   );
   const [feedbackShelterId, setFeedbackShelterId] = useState<string | null>(
-    [
-      'feedback',
-      'feedback-error',
-      'feedback-ready',
-      'feedback-sending',
-    ].includes(preview ?? '')
-      ? 'metro-zhytomyrska'
-      : null,
+    previewState.feedbackShelterId,
   );
   const selected = catalog.shelters.find((s) => s.id === selectedId) ?? null;
   const feedbackShelter =
@@ -216,19 +154,9 @@ export default function App() {
     }
     previousPanel.current = displayedOverlay;
   }, [displayedOverlay, panelLayout, restoreOverlayFocus, setSelected]);
-  const [filters, setFilters] = useState<Filters>(
-    preview === 'empty'
-      ? { everyone: false, facilities: ['wifi'], always: true }
-      : emptyFilters,
-  );
-  const [steps, setSteps] = useState(preview === 'location-steps');
-  const [detailsMode, setDetailsMode] = useState(
-    preview === 'details-loading'
-      ? 'loading'
-      : preview === 'details-error'
-        ? 'error'
-        : 'ready',
-  );
+  const [filters, setFilters] = useState<Filters>(previewState.filters);
+  const [steps, setSteps] = useState(previewState.steps);
+  const [detailsMode, setDetailsMode] = useState(previewState.detailsMode);
   const details = useShelterDetails(
     selectedId,
     overlay === 'details' && detailsMode === 'ready',
@@ -236,40 +164,17 @@ export default function App() {
   const [moved, setMoved] = useState(false);
   const [searchBounds, setSearchBounds] = useState<MapBounds | null>(null);
   const { ref: listRef, size: listSize } = useElementSize<HTMLElement>();
-  const [mapError, setMapError] = useState(preview === 'map-error');
+  const [mapError, setMapError] = useState(previewState.mapError);
   const inputRef = useRef<HTMLInputElement>(null);
   const geo = useGeolocation();
-  const nearby =
-    geo.status === 'ready' ||
-    [
-      'nearby',
-      'picked',
-      'details',
-      'feedback',
-      'map-error',
-      'loading',
-      'error',
-    ].includes(preview ?? '');
-  const candidates = useMemo(() => {
-    const place = chosenPlace?.coordinates;
-    const origin =
-      place || geo.location || (nearby ? demoUserCoordinates : null);
-    const rows = catalog.shelters.filter((s) =>
-      searchBounds
-        ? withinMapBounds(s.coordinates, searchBounds)
-        : !place || haversine(s.coordinates, place) <= demoSearchRadiusMeters,
-    );
-    return origin
-      ? [...rows].sort(
-          (a, b) =>
-            haversine(a.coordinates, origin) - haversine(b.coordinates, origin),
-        )
-      : rows;
-  }, [catalog.shelters, nearby, chosenPlace, geo.location, searchBounds]);
-  const records = useMemo(
-    () => candidates.filter((shelter) => matchesFilters(shelter, filters)),
-    [candidates, filters],
-  );
+  const nearby = geo.status === 'ready' || previewState.nearby;
+  const { candidates, records } = useShelterResults(catalog.shelters, {
+    place: chosenPlace?.coordinates,
+    location: geo.location,
+    nearby,
+    searchBounds,
+    filters,
+  });
   const cardList = useProgressiveList(records);
   const mapCenter = chosenPlace?.coordinates || geo.location || demoMapCenter;
   const filterCount = countFilters(filters);
@@ -811,31 +716,10 @@ export default function App() {
                 {displayedOverlay === 'feedback' && (
                   <FeedbackSheet
                     key={feedbackShelter?.id ?? 'site'}
-                    initialError={[
-                      'feedback-error',
-                      'feedback-menu-error',
-                    ].includes(preview ?? '')}
-                    previewSending={preview === 'feedback-sending'}
-                    initialName={
-                      [
-                        'feedback-error',
-                        'feedback-menu-error',
-                        'feedback-ready',
-                        'feedback-sending',
-                      ].includes(preview ?? '')
-                        ? t('feedback.exampleName')
-                        : ''
-                    }
-                    initialComment={
-                      [
-                        'feedback-error',
-                        'feedback-menu-error',
-                        'feedback-ready',
-                        'feedback-sending',
-                      ].includes(preview ?? '')
-                        ? t('feedback.example')
-                        : ''
-                    }
+                    initialError={previewState.feedbackError}
+                    previewSending={previewState.feedbackSending}
+                    initialName={previewState.feedbackName}
+                    initialComment={previewState.feedbackComment}
                     shelter={feedbackShelter}
                     onClose={closeFeedback}
                     onComplete={() => {
