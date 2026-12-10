@@ -1,6 +1,4 @@
 from datetime import datetime
-from uuid import UUID
-
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -15,7 +13,6 @@ class ReviewResponse(BaseModel):
     id: int
 
     place_id: int | None
-    visitor_id: UUID
 
     author_name: str
     text: str
