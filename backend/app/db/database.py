@@ -1,13 +1,10 @@
-import os
-
-from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 
-load_dotenv()
+from backend.app.core.config import get_settings
 
-# Database URL comes from the .env file (passed by Docker Compose)
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
+settings = get_settings()
+SQLALCHEMY_DATABASE_URL = settings.database_url
 
 # Create an asynchronous database engine
 engine = create_async_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True)

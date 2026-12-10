@@ -84,6 +84,7 @@ To stop containers, run `docker compose down`. The named database volume is reta
 | `VITE_API_MODE`                                                    | Frontend, build time | HTTP by default; only exact `mock` enables fictional records with a visible DEMO notice |
 | `VITE_API_BASE_URL`                                                | Frontend, build time | API origin or `/api` (default); never put secrets in `VITE_*` variables                 |
 | `DATABASE_URL`                                                     | Backend              | Async SQLAlchemy URL; Compose uses `db:5432`, host clients use `localhost:5433`         |
+| `CORS_ORIGINS`                                                     | Backend              | Comma-separated browser origins allowed to send credentialed API requests               |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`                | Root `.env`          | Local Compose database credentials/name                                                 |
 | `TEST_DATABASE_URL`                                                | Backend tests        | Separate disposable async database; tests recreate its tables                           |
 | `TEST_POSTGRES_USER`, `TEST_POSTGRES_PASSWORD`, `TEST_POSTGRES_DB` | Root `.env`          | Compose test database on host port 5434                                                 |
