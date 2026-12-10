@@ -23,7 +23,10 @@ This monorepo contains two separately deployed applications:
 The frontend fetches shelter coordinates and metadata from FastAPI. The map
 renders those coordinates with custom pins; map tiles are provided separately.
 The current frontend loads the catalog for map/filtering and uses the search
-endpoint for text queries. Server-side spatial search is a planned follow-up.
+endpoint for text queries. The catalog and review endpoints keep their list
+response by default for compatibility, but accept optional `skip` and `limit`
+parameters for paginated consumers. Server-side spatial search is available on
+the search endpoint and remains a planned frontend follow-up.
 UI translations live on the frontend; the selected language currently persists
 locally until a backend preference endpoint is available.
 

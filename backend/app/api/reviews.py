@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.dependencies import get_visitor_id
@@ -66,8 +66,12 @@ async def create_place_review(
     description="Retrieve all reviews submitted about the website,"
     " ordered from newest to oldest.",
 )
-async def get_reviews_for_website(db: AsyncSession = Depends(get_db)):
-    return await get_reviews(db)
+async def get_reviews_for_website(
+    skip: int = Query(default=0, ge=0),
+    limit: int | None = Query(default=None, gt=0, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_reviews(db, skip=skip, limit=limit)
 
 
 @router.get(
@@ -79,8 +83,13 @@ async def get_reviews_for_website(db: AsyncSession = Depends(get_db)):
     " ordered from newest to oldest."
     " Returns 404 if the place does not exist.",
 )
-async def get_reviews_for_place(place_id: int, db: AsyncSession = Depends(get_db)):
+async def get_reviews_for_place(
+    place_id: int,
+    skip: int = Query(default=0, ge=0),
+    limit: int | None = Query(default=None, gt=0, le=100),
+    db: AsyncSession = Depends(get_db),
+):
     try:
-        return await get_reviews(db, place_id)
+        return await get_reviews(db, place_id, skip=skip, limit=limit)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))

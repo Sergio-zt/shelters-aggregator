@@ -36,6 +36,21 @@ async def test_get_website_reviews_success(client, db_session):
     }
 
 
+async def test_get_website_reviews_supports_optional_pagination(client, db_session):
+    db_session.add_all(
+        [
+            Review(visitor_id=uuid.uuid4(), author_name="A", text="A"),
+            Review(visitor_id=uuid.uuid4(), author_name="B", text="B"),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/reviews?skip=1&limit=1")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
 async def test_get_place_reviews_success(client, db_session):
     place = Place(
         address={"uk": "пл. Вокзальна, 1", "en": "Vokzalna Sq, 1"},

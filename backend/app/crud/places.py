@@ -72,15 +72,22 @@ async def search_places(
     return list(result.all())
 
 
-async def get_places(db: AsyncSession) -> list[Place]:
-    """Retrieve places from the database."""
+async def get_places(
+    db: AsyncSession,
+    skip: int = 0,
+    limit: int | None = None,
+) -> list[Place]:
+    """Retrieve places, optionally returning one page of the catalog."""
 
-    result = await db.execute(
-        select(Place).options(
-            selectinload(Place.district).selectinload(District.city),
-            selectinload(Place.facilities),
-        )
+    stmt = select(Place).options(
+        selectinload(Place.district).selectinload(District.city),
+        selectinload(Place.facilities),
     )
+    stmt = stmt.order_by(Place.id).offset(skip)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+
+    result = await db.execute(stmt)
 
     return list(result.scalars().all())
 

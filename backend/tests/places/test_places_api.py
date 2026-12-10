@@ -65,6 +65,31 @@ async def test_get_places_success(client, db_session):
     }
 
 
+async def test_get_places_supports_optional_pagination(client, db_session):
+    db_session.add_all(
+        [
+            Place(
+                address={"uk": "A", "en": "A"},
+                latitude=50.44,
+                longitude=30.49,
+                type={"uk": "укриття", "en": "shelter"},
+            ),
+            Place(
+                address={"uk": "B", "en": "B"},
+                latitude=50.45,
+                longitude=30.50,
+                type={"uk": "укриття", "en": "shelter"},
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/places?skip=1&limit=1")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
 async def test_create_suggestion_success(client, db_session):
     payload = {
         "address": "Kyiv, Khreshchatyk Street, 10",

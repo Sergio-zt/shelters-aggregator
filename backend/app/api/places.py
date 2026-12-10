@@ -88,8 +88,12 @@ async def search_places_endpoint(
         "Multilingual fields are returned as language-keyed objects."
     ),
 )
-async def places_catalog(db: AsyncSession = Depends(get_db)):
-    return await get_places(db)
+async def places_catalog(
+    skip: int = Query(default=0, ge=0),
+    limit: int | None = Query(default=None, gt=0, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_places(db, skip=skip, limit=limit)
 
 
 @router.get(

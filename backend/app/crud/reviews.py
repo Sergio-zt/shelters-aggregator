@@ -55,8 +55,10 @@ async def add_review(
 async def get_reviews(
     db: AsyncSession,
     place_id: int | None = None,
+    skip: int = 0,
+    limit: int | None = None,
 ) -> list[Review]:
-    """Get all reviews for a place or website."""
+    """Get reviews for a place or website, optionally returning one page."""
 
     if place_id is not None:
         # Return reviews for place
@@ -67,19 +69,25 @@ async def get_reviews(
         if place is None:
             raise ValueError("Place not found")
 
-        result = await db.execute(
+        stmt = (
             select(Review)
             .where(Review.place_id == place_id)
-            .order_by(Review.created_at.desc())
+            .order_by(Review.created_at.desc(), Review.id.desc())
         )
 
     else:
         # Return reviews for website
-        result = await db.execute(
+        stmt = (
             select(Review)
             .where(Review.place_id.is_(None))
-            .order_by(Review.created_at.desc())
+            .order_by(Review.created_at.desc(), Review.id.desc())
         )
+
+    stmt = stmt.offset(skip)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+
+    result = await db.execute(stmt)
 
     reviews = result.scalars().all()
 
