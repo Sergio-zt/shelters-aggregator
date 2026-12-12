@@ -53,7 +53,6 @@ async def test_new_place_has_no_rating(db_session):
 
     # A new place has no reviews: rating is empty (not 0 stars)
     assert place.reviews_count == 0
-    assert place.average_rating is None
 
 
 async def test_new_suggested_place_is_pending(db_session):

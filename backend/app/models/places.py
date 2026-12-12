@@ -109,8 +109,6 @@ class Place(Base):
 
     # Reviews summary
     reviews_count = Column(Integer, nullable=False, default=0, server_default="0")
-    # NULL means "no ratings yet", so the frontend doesn't show 0 stars
-    average_rating = Column(Float, nullable=True)
 
     # Relationships
     district = relationship("District", back_populates="places")
