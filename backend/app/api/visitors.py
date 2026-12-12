@@ -1,6 +1,8 @@
 import uuid
 
-from fastapi import APIRouter, Cookie, Response
+from fastapi import APIRouter, Response, Depends
+
+from backend.app.core.dependencies import get_optional_visitor_id
 
 router = APIRouter()
 
@@ -16,13 +18,10 @@ router = APIRouter()
         "If the cookie already exists, its value is reused."
     ),
 )
-async def visitor(response: Response, visitor_id: str | None = Cookie(default=None)):
-    if visitor_id is not None:
-        try:
-            uuid.UUID(visitor_id)
-        except ValueError:
-            visitor_id = None
-
+async def visitor(
+    response: Response,
+    visitor_id: uuid.UUID | None = Depends(get_optional_visitor_id),
+):
     if visitor_id is None:
         visitor_id = str(uuid.uuid4())
         response.set_cookie(

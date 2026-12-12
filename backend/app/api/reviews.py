@@ -1,8 +1,9 @@
 import uuid
 from fastapi import APIRouter, HTTPException
-from fastapi.params import Depends, Cookie
+from fastapi.params import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.core.dependencies import get_visitor_id
 from backend.app.core.rate_limiter import check_rate_limit
 from backend.app.crud.reviews import add_review, get_reviews
 from backend.app.db.database import get_db
@@ -23,22 +24,8 @@ router = APIRouter()
 async def create_website_review(
     data: ReviewCreate,
     db: AsyncSession = Depends(get_db),
-    visitor_id: str | None = Cookie(default=None),
+    visitor_id: uuid.UUID = Depends(get_visitor_id),
 ):
-    if visitor_id is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Visitor id not provided",
-        )
-
-    try:
-        visitor_id = uuid.UUID(visitor_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid visitor id",
-        )
-
     check_rate_limit(str(visitor_id))
 
     try:
@@ -60,22 +47,8 @@ async def create_place_review(
     place_id: int,
     data: ReviewCreate,
     db: AsyncSession = Depends(get_db),
-    visitor_id: str | None = Cookie(default=None),
+    visitor_id: uuid.UUID = Depends(get_visitor_id),
 ):
-    if visitor_id is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Visitor id not provided",
-        )
-
-    try:
-        visitor_id = uuid.UUID(visitor_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid visitor id",
-        )
-
     check_rate_limit(str(visitor_id))
 
     try:
