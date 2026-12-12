@@ -25,8 +25,6 @@ class PlaceResponse(BaseModel):
     longitude: float
 
     reviews_count: int = 0
-    # null = no ratings yet (not 0 stars)
-    average_rating: float | None = None
 
 
 class MultiLanguage(BaseModel):
@@ -65,7 +63,6 @@ class PlaceCatalogResponse(BaseModel):
     longitude: float
 
     reviews_count: int
-    average_rating: float | None = None
 
     facilities: list[FacilityResponse] = Field(default_factory=list)
 
@@ -88,7 +85,6 @@ class PlaceRetrieveResponse(BaseModel):
     longitude: float
 
     reviews_count: int
-    average_rating: float | None = None
 
     facilities: list[FacilityResponse] = Field(default_factory=list)
 
