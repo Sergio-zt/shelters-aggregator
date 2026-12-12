@@ -1,7 +1,8 @@
 import uuid
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.core.dependencies import get_visitor_id, get_optional_visitor_id
 from backend.app.core.rate_limiter import check_rate_limit
 from backend.app.crud.places import (
     search_places,
@@ -80,7 +81,7 @@ async def search_places_endpoint(
         "Retrieves a list of all available places, including shelters "
         "and metro stations. "
         "Each place contains its identifier, geographic coordinates, "
-        "address, type, capacity information, rating, review count "
+        "address, type, capacity information, review count "
         "and available facilities. "
         "Multilingual fields are returned as language-keyed objects."
     ),
@@ -97,7 +98,7 @@ async def places_catalog(db: AsyncSession = Depends(get_db)):
     description=(
         "Retrieves detailed information about a specific shelter or metro station "
         "by its ID. Returns its address, type, district, capacity information, "
-        "available facilities, average rating and review count. "
+        "available facilities and review count. "
         "Multilingual fields are returned as complete language-keyed objects. "
         "Returns 404 if the place does not exist."
     ),
@@ -128,7 +129,7 @@ async def retrieve_place(place_id: int, db: AsyncSession = Depends(get_db)):
 )
 async def save_place_view(
     place_id: int,
-    visitor_id: str | None = Cookie(default=None),
+    visitor_id: uuid.UUID | None = Depends(get_optional_visitor_id),
     db: AsyncSession = Depends(get_db),
 ):
     place = await get_place(db, place_id)
@@ -158,22 +159,8 @@ async def save_place_view(
 async def create_suggestion(
     data: SuggestedPlaceCreate,
     db: AsyncSession = Depends(get_db),
-    visitor_id: str | None = Cookie(default=None),
+    visitor_id: uuid.UUID = Depends(get_visitor_id),
 ):
-    if visitor_id is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Visitor id not provided",
-        )
-
-    try:
-        visitor_id = uuid.UUID(visitor_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid visitor id",
-        )
-
     check_rate_limit(str(visitor_id))
 
     return await add_suggested_place(db, data, visitor_id)
