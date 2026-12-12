@@ -1,4 +1,4 @@
-import type { AppApi, RequestOptions } from './types';
+import type { AppApi, RequestOptions, SearchPlacesOptions } from './types';
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -114,16 +114,21 @@ export function createHttpApi(
       return value;
     },
     getShelters: async (o) => list(await request<unknown>('/places', o)),
-    searchPlaces: async (query, o) => {
+    searchPlaces: async (query, o: SearchPlacesOptions = {}) => {
       const rows: unknown[] = [];
       const limit = 100;
+      const params = new URLSearchParams({ q: query, limit: String(limit) });
+      if (o.cityId !== undefined) params.set('city_id', String(o.cityId));
+      if (o.districtId !== undefined)
+        params.set('district_id', String(o.districtId));
+      if (o.latitude !== undefined) params.set('lat', String(o.latitude));
+      if (o.longitude !== undefined) params.set('lng', String(o.longitude));
+      if (o.radius !== undefined) params.set('radius', String(o.radius));
       for (let skip = 0; ; skip += limit) {
         o?.signal?.throwIfAborted();
+        params.set('skip', String(skip));
         const page = list(
-          await request<unknown>(
-            `/places/search?q=${encodeURIComponent(query)}&limit=${limit}&skip=${skip}`,
-            o,
-          ),
+          await request<unknown>(`/places/search?${params.toString()}`, o),
         );
         rows.push(...page);
         if (page.length < limit) return rows;

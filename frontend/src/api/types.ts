@@ -3,6 +3,13 @@ import type { Facility, ShelterKind } from '../features/shelters/model';
 export interface RequestOptions {
   signal?: AbortSignal;
 }
+export interface SearchPlacesOptions extends RequestOptions {
+  cityId?: number;
+  districtId?: number;
+  latitude?: number;
+  longitude?: number;
+  radius?: number;
+}
 export interface PreferencesDto {
   language: unknown;
 }
@@ -67,7 +74,10 @@ export interface AppApi {
   recordShelterView(id: string, options?: RequestOptions): Promise<void>;
   getShelter(id: string, options?: RequestOptions): Promise<unknown>;
   getShelters(options?: RequestOptions): Promise<unknown[]>;
-  searchPlaces(query: string, options?: RequestOptions): Promise<unknown[]>;
+  searchPlaces(
+    query: string,
+    options?: SearchPlacesOptions,
+  ): Promise<unknown[]>;
   submitFeedback(input: FeedbackInput, options?: RequestOptions): Promise<void>;
   suggestShelter(
     input: ShelterSuggestionInput,

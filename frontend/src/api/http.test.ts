@@ -103,6 +103,32 @@ test('search loads subsequent pages beyond 100 results', async () => {
     '100',
   );
 });
+
+test('search forwards server-side district and geo filters', async () => {
+  const urls: string[] = [];
+  const api = createHttpApi('/api', async (input) => {
+    urls.push(String(input));
+    return new Response(JSON.stringify([]), { status: 200 });
+  });
+
+  await api.searchPlaces('metro', {
+    cityId: 1,
+    districtId: 2,
+    latitude: 50.45,
+    longitude: 30.52,
+    radius: 1500,
+  });
+
+  const params = new URL(urls[0], 'http://localhost').searchParams;
+  assert.equal(params.get('q'), 'metro');
+  assert.equal(params.get('city_id'), '1');
+  assert.equal(params.get('district_id'), '2');
+  assert.equal(params.get('lat'), '50.45');
+  assert.equal(params.get('lng'), '30.52');
+  assert.equal(params.get('radius'), '1500');
+  assert.equal(params.get('limit'), '100');
+  assert.equal(params.get('skip'), '0');
+});
 test('search stops pagination when cancelled', async () => {
   const controller = new AbortController();
   let calls = 0;
