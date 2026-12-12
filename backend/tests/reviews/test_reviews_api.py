@@ -103,7 +103,6 @@ async def test_create_website_review_success(client, db_session):
 
     data = response.json()
     assert data["place_id"] is None
-    assert data["visitor_id"] == str(visitor_id)
     assert data["author_name"] == "Artem"
     assert data["text"] == "Great website"
 
@@ -135,7 +134,6 @@ async def test_create_place_review_success(client, db_session):
 
     data = response.json()
     assert data["place_id"] == place.id
-    assert data["visitor_id"] == str(visitor_id)
 
 
 async def test_create_review_without_visitor_id(client):

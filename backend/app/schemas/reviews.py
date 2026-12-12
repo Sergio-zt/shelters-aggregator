@@ -15,7 +15,6 @@ class ReviewResponse(BaseModel):
     id: int
 
     place_id: int | None
-    visitor_id: UUID
 
     author_name: str
     text: str
