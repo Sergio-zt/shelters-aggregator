@@ -5,6 +5,7 @@ from backend.app.api.filters import router as filters_router
 from backend.app.api.places import router as places_router
 from backend.app.api.visitors import router as visitor_router
 from backend.app.api.reviews import router as review_router
+from backend.app.core.config import settings
 
 app = FastAPI(
     title="Shelters Aggregator API",
@@ -18,10 +19,7 @@ app.include_router(review_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://sergio-zt.github.io",
-        "http://localhost:5173",
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
