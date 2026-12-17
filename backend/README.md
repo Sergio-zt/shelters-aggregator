@@ -40,6 +40,16 @@ copy .env.example .env
 
 Review the environment variables in `.env` and update them if necessary.
 
+All backend settings are read in one place: the `Settings` class in
+`app/core/config.py` (it uses `pydantic-settings`). It reads environment
+variables and the `.env` file. The app does not start if `DATABASE_URL` is missing.
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | yes | Connection to the main database |
+| `TEST_DATABASE_URL` | for tests | Connection to the test database |
+| `CORS_ORIGINS` | no | Sites allowed to call the API, as a JSON list. Default: `["http://localhost:5173"]` |
+
 **Do not commit `.env` to the repository.** It contains local configuration and may contain secrets. The `.env.example` file provides example values for other developers.
 
 ## Run the Project
