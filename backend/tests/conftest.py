@@ -1,24 +1,18 @@
-import os
-
 import pytest
 import pytest_asyncio
-from dotenv import load_dotenv
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from backend.app.core.config import settings
 from backend.app.db.database import Base, get_db
 from backend.app.main import app
 from backend.app.models.places import City, District, Facility
 
-load_dotenv()
-
-DATABASE_URL = os.getenv("TEST_DATABASE_URL")
-
 # NullPool: every test opens its own new connection and closes it after.
 # pytest-asyncio gives every test its own event loop,
 # and a connection can't be shared between different loops
-engine = create_async_engine(DATABASE_URL, poolclass=NullPool)
+engine = create_async_engine(settings.test_database_url, poolclass=NullPool)
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
