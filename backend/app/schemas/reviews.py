@@ -17,6 +17,8 @@ class ReviewResponse(BaseModel):
 
     author_name: str
     text: str
+    # A new review is "pending" until a moderator approves it
+    status: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

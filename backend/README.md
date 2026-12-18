@@ -49,6 +49,8 @@ variables and the `.env` file. The app does not start if `DATABASE_URL` is missi
 | `DATABASE_URL` | yes | Connection to the main database |
 | `TEST_DATABASE_URL` | for tests | Connection to the test database |
 | `CORS_ORIGINS` | no | Sites allowed to call the API, as a JSON list. Default: `["http://localhost:5173"]` |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | for admin panel | Login for `/admin`. If not set, nobody can log in |
+| `ADMIN_SECRET_KEY` | no | Signs the admin login cookie. If not set, a random key is made on every start |
 
 **Do not commit `.env` to the repository.** It contains local configuration and may contain secrets. The `.env.example` file provides example values for other developers.
 
@@ -137,6 +139,23 @@ Geo search: `lat`, `lng` and `radius` (in meters, max 50 km) must be passed toge
 All filters can be combined. If nothing is found, an empty list is returned. Invalid parameters return `422`.
 
 Pagination: `skip` (default 0) and `limit` (default 20, max 100).
+
+## Moderation (Admin Panel)
+
+New reviews and suggested shelters are not shown on the site until a moderator
+checks them. The admin panel ([SQLAdmin](https://aminalaee.github.io/sqladmin/))
+opens at `/admin` (e.g. `http://localhost:8000/admin`). Login and password
+come from `ADMIN_USERNAME` and `ADMIN_PASSWORD`.
+
+| Section | What the moderator can do |
+|---|---|
+| Reviews | Change only the status: `pending`, `approved`, `rejected`. The site shows only `approved` reviews |
+| Suggested places | Change only the status |
+| Places | Create and edit shelters. Text fields are JSON with languages, e.g. `{"uk": "вул. Хрещатик, 1"}` |
+
+To publish a suggested shelter: check the address, find the coordinates
+(e.g. on Google Maps), create a new place in **Places**, then set the
+suggestion status to `approved`. Nothing can be deleted in the admin panel.
 
 ## Database Migrations
 

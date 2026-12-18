@@ -8,6 +8,18 @@ from backend.app.models.reviews import Review
 from backend.app.schemas.reviews import ReviewCreate
 
 
+async def update_reviews_count(db: AsyncSession, place_id: int):
+    """Count only approved reviews: the site shows only them."""
+
+    result = await db.execute(
+        select(func.count(Review.id)).where(
+            Review.place_id == place_id, Review.status == "approved"
+        )
+    )
+    place = await db.get(Place, place_id)
+    place.reviews_count = result.scalar_one()
+
+
 async def add_review(
     db: AsyncSession,
     data: ReviewCreate,
@@ -34,13 +46,7 @@ async def add_review(
         await db.flush()
 
         if place is not None:
-            result = await db.execute(
-                select(func.count(Review.id)).where(Review.place_id == review.place_id)
-            )
-
-            review_count = result.scalar_one()
-
-            place.reviews_count = review_count
+            await update_reviews_count(db, place.id)
 
         await db.commit()
         await db.refresh(review)
@@ -56,7 +62,7 @@ async def get_reviews(
     db: AsyncSession,
     place_id: int | None = None,
 ) -> list[Review]:
-    """Get all reviews for a place or website."""
+    """Get approved reviews for a place or website."""
 
     if place_id is not None:
         # Return reviews for place
@@ -69,7 +75,7 @@ async def get_reviews(
 
         result = await db.execute(
             select(Review)
-            .where(Review.place_id == place_id)
+            .where(Review.place_id == place_id, Review.status == "approved")
             .order_by(Review.created_at.desc())
         )
 
@@ -77,7 +83,7 @@ async def get_reviews(
         # Return reviews for website
         result = await db.execute(
             select(Review)
-            .where(Review.place_id.is_(None))
+            .where(Review.place_id.is_(None), Review.status == "approved")
             .order_by(Review.created_at.desc())
         )
 

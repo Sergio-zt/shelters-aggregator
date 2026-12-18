@@ -9,6 +9,7 @@ async def test_get_website_reviews_success(client, db_session):
         visitor_id=uuid.uuid4(),
         author_name="Artem",
         text="Great website",
+        status="approved",
         place_id=None,
     )
 
@@ -16,6 +17,7 @@ async def test_get_website_reviews_success(client, db_session):
         visitor_id=uuid.uuid4(),
         author_name="User",
         text="Good website",
+        status="approved",
         place_id=None,
     )
 
@@ -50,6 +52,7 @@ async def test_get_place_reviews_success(client, db_session):
         visitor_id=uuid.uuid4(),
         author_name="Artem",
         text="Good shelter",
+        status="approved",
         place_id=place.id,
     )
     db_session.add(place_review)
@@ -105,6 +108,8 @@ async def test_create_website_review_success(client, db_session):
     assert data["place_id"] is None
     assert data["author_name"] == "Artem"
     assert data["text"] == "Great website"
+    # A new review waits for a moderator
+    assert data["status"] == "pending"
 
 
 async def test_create_place_review_success(client, db_session):
@@ -236,3 +241,32 @@ async def test_create_place_review_rate_limit(client, db_session):
     )
 
     assert response.status_code == 429
+
+
+async def test_get_reviews_shows_only_approved(client, db_session):
+    statuses = ["approved", "pending", "rejected"]
+    reviews = [
+        Review(
+            visitor_id=uuid.uuid4(),
+            author_name="User",
+            text=f"Review {status}",
+            status=status,
+        )
+        for status in statuses
+    ]
+    db_session.add_all(reviews)
+    await db_session.commit()
+
+    response = await client.get("/reviews")
+
+    assert response.status_code == 200
+    assert [review["text"] for review in response.json()] == ["Review approved"]
+
+
+async def test_new_review_is_hidden_until_approved(client, db_session):
+    client.cookies.set("visitor_id", str(uuid.uuid4()))
+    await client.post("/reviews", json={"author_name": "Artem", "text": "Hello"})
+
+    response = await client.get("/reviews")
+
+    assert response.json() == []

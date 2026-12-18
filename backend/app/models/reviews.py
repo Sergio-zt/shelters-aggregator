@@ -26,6 +26,11 @@ class Review(Base):
 
     author_name = Column(String, nullable=False)
     text = Column(String, nullable=False)
+
+    # pending -> waits for a moderator, approved -> shown on the site,
+    # rejected -> hidden. The moderator changes it in the admin panel
+    status = Column(String, nullable=False, default="pending", server_default="pending")
+
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

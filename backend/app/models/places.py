@@ -57,6 +57,10 @@ class District(Base):
     city = relationship("City", back_populates="districts")
     places = relationship("Place", back_populates="district")
 
+    # How a district is shown in the admin panel lists
+    def __str__(self):
+        return self.name.get("uk", "")
+
 
 class Facility(Base):
     __tablename__ = "facilities"
@@ -68,6 +72,10 @@ class Facility(Base):
     places = relationship(
         "Place", secondary=place_facilities_association, back_populates="facilities"
     )
+
+    # How a facility is shown in the admin panel lists
+    def __str__(self):
+        return self.name.get("uk", "")
 
 
 class Place(Base):
