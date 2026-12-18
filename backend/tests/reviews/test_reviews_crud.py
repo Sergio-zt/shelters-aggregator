@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from backend.app.crud.reviews import get_reviews, add_review
+from backend.app.crud.reviews import get_reviews, add_review, update_reviews_count
 from backend.app.models.places import Place
 from backend.app.models.reviews import Review
 from backend.app.schemas.reviews import ReviewCreate
@@ -13,6 +13,7 @@ async def test_get_website_reviews(db_session):
         visitor_id=uuid.uuid4(),
         author_name="Artem",
         text="Great website",
+        status="approved",
         place_id=None,
     )
     db_session.add(website_review)
@@ -40,6 +41,7 @@ async def test_get_place_reviews(db_session):
         visitor_id=uuid.uuid4(),
         author_name="Artem",
         text="Good shelter",
+        status="approved",
         place_id=place.id,
     )
     db_session.add(place_review)
@@ -92,6 +94,7 @@ async def test_add_website_review(db_session):
     assert result.visitor_id == visitor_id
     assert result.author_name == "Artem"
     assert result.text == "Great website"
+    assert result.status == "pending"
 
 
 async def test_add_place_review(db_session):
@@ -136,12 +139,21 @@ async def test_add_place_review_updates_statistics(db_session):
         text="Average",
     )
 
-    await add_review(db_session, first_review, uuid.uuid4(), place.id)
+    first = await add_review(db_session, first_review, uuid.uuid4(), place.id)
     await add_review(db_session, second_review, uuid.uuid4(), place.id)
 
     await db_session.refresh(place)
 
-    assert place.reviews_count == 2
+    # New reviews are pending, they are not counted yet
+    assert place.reviews_count == 0
+
+    # The moderator approves one review
+    first.status = "approved"
+    await update_reviews_count(db_session, place.id)
+    await db_session.commit()
+    await db_session.refresh(place)
+
+    assert place.reviews_count == 1
 
 
 async def test_add_review_wrong_place_id(db_session):
