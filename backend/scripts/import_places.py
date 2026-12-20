@@ -40,6 +40,48 @@ FACILITY_COLUMNS = {
     "wc": ("toilet", {"uk": "Туалет", "en": "Toilet"}),
 }
 
+# Phrases that repeat in the file: Ukrainian -> English.
+# Names and addresses are not here, they stay only in Ukrainian
+TRANSLATIONS = {
+    # Types. "ОЗ" is a mark from the source data, so we keep it
+    "метро": "Metro",
+    "паркінг": "Parking",
+    "перехід": "Underpass",
+    "підземний перехід": "Underground passage",
+    "підвал": "Basement",
+    "підвал ОЗ": "Basement (OZ)",
+    "цокольний поверх": "Semi-basement",
+    "цокольний поверх ОЗ": "Semi-basement (OZ)",
+    # Districts
+    "Голосіївський": "Holosiivskyi",
+    "Дарницький": "Darnytskyi",
+    "Деснянський": "Desnianskyi",
+    "Дніпровський": "Dniprovskyi",
+    "Оболонський": "Obolonskyi",
+    "Печерський": "Pecherskyi",
+    "Подільський": "Podilskyi",
+    "Святошинський": "Sviatoshynskyi",
+    "Солом'янський": "Solomianskyi",
+    "Шевченківський": "Shevchenkivskyi",
+    # Operating hours
+    "Цілодобово (24/7)": "24/7",
+    "За графіком роботи": "During operating hours",
+    "За графіком закладу / під час тривоги": (
+        "Facility hours / during air raid alerts"
+    ),
+    "05:30 - 23:20 (під час тривоги — 24/7)": (
+        "05:30 - 23:20 (24/7 during air raid alerts)"
+    ),
+    # Capacity
+    "Мала місткість (до 150 осіб)": "Small capacity (up to 150 people)",
+    "Велика місткість (500–1000 осіб)": "Large capacity (500–1,000 people)",
+    "Висока місткість (>1000 осіб)": "High capacity (>1,000 people)",
+}
+
+# The same phrases, but English -> Ukrainian. The analyst wrote operating hours
+# and capacity in English, so we need to find the Ukrainian text
+UKRAINIAN = {english: ukrainian for ukrainian, english in TRANSLATIONS.items()}
+
 
 def clean_header(header):
     """Make column names easy to compare.
@@ -70,11 +112,24 @@ def parse_coordinate(value):
 
 
 def parse_comfort_index(value):
-    """Turn "6/7" into 6. "Немає зручностей" means 0."""
+    """Turn "6/7" into 6. "Немає зручностей" (no facilities) means 0."""
     value = value.strip()
     if "/" not in value:
         return 0
     return int(value.split("/")[0])
+
+
+def translate(text):
+    """Return the text in both languages: {"uk": ..., "en": ...}.
+
+    The text in the file can be in Ukrainian or in English.
+    If we don't know the phrase, we save it without a translation.
+    """
+    text = text.strip()
+    ukrainian = UKRAINIAN.get(text, text)
+    if ukrainian in TRANSLATIONS:
+        return {"uk": ukrainian, "en": TRANSLATIONS[ukrainian]}
+    return {"uk": text}
 
 
 def parse_row(row):
@@ -103,12 +158,12 @@ def parse_row(row):
     return {
         "external_id": shelter_id,
         "name": {"uk": row["name"].strip()},
-        "type": {"uk": row["category_shelters"].strip()},
+        "type": translate(row["category_shelters"]),
         "district": row["district"].strip(),
         "address": {"uk": row["address"].strip()},
-        "operating_hours": {"uk": row["operating hours"].strip()},
+        "operating_hours": translate(row["operating hours"]),
         "comfort_index": parse_comfort_index(row["comfort index"]),
-        "capacity_tier": {"uk": row["capacity tier"].strip()},
+        "capacity_tier": translate(row["capacity tier"]),
         "latitude": latitude,
         "longitude": longitude,
         "facilities": facilities,
@@ -135,9 +190,12 @@ async def get_or_create_district(db, city, name):
     )
     district = result.first()
     if district is None:
-        district = District(city_id=city.id, name={"uk": name})
+        district = District(city_id=city.id, name=translate(name))
         db.add(district)
         await db.flush()
+    else:
+        # Districts from older imports have no English name yet
+        district.name = translate(name)
     return district
 
 
