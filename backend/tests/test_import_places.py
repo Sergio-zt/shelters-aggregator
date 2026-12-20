@@ -1,11 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from backend.app.models.places import District, Facility, Place
+from backend.app.models.places import City, District, Facility, Place
 from backend.scripts.import_places import (
     import_places,
     parse_comfort_index,
     read_csv,
+    translate,
 )
 
 # Header like in the analyst file: "сomfort index" and "сapacity Tier"
@@ -51,6 +52,16 @@ async def get_places(db_session):
 def test_parse_comfort_index():
     assert parse_comfort_index("6/7") == 6
     assert parse_comfort_index("Немає зручностей") == 0
+    assert parse_comfort_index("No facilities") == 0
+
+
+def test_translate():
+    both = {"uk": "Цілодобово (24/7)", "en": "24/7"}
+    # The file can have the Ukrainian or the English text
+    assert translate("Цілодобово (24/7)") == both
+    assert translate("24/7") == both
+    # Unknown text is saved without a translation
+    assert translate("Новий тип") == {"uk": "Новий тип"}
 
 
 def test_read_csv(tmp_path):
@@ -79,11 +90,14 @@ async def test_import_place(db_session):
     place = places[0]
     assert place.external_id == "M01"
     assert place.name == {"uk": "Станція метро Академмістечко"}
-    assert place.type == {"uk": "метро"}
+    assert place.type == {"uk": "метро", "en": "Metro"}
     assert place.address == {"uk": "просп. Академіка Палладіна, 25"}
     assert place.operating_hours == {"uk": "05:30 - 23:20"}
     assert place.comfort_index == 3
-    assert place.capacity_tier == {"uk": "Висока місткість (>1000 осіб)"}
+    assert place.capacity_tier == {
+        "uk": "Висока місткість (>1000 осіб)",
+        "en": "High capacity (>1,000 people)",
+    }
     assert place.latitude == 50.4672844
     assert place.longitude == 30.3541236
     icons = sorted(facility.icon_name for facility in place.facilities)
@@ -95,7 +109,7 @@ async def test_import_creates_district(db_session):
 
     places = await get_places(db_session)
     district = await db_session.get(District, places[0].district_id)
-    assert district.name == {"uk": "Святошинський"}
+    assert district.name == {"uk": "Святошинський", "en": "Sviatoshynskyi"}
 
 
 async def test_import_creates_all_facilities(db_session):
@@ -112,6 +126,20 @@ async def test_import_reuses_district(db_session):
 
     result = await db_session.scalars(select(District))
     assert len(result.all()) == 1
+
+
+async def test_import_adds_english_to_old_district(db_session):
+    city = City(name={"uk": "Київ", "en": "Kyiv"})
+    db_session.add(city)
+    await db_session.flush()
+    db_session.add(District(city_id=city.id, name={"uk": "Святошинський"}))
+    await db_session.commit()
+
+    await import_places(db_session, [make_row()])
+
+    result = await db_session.scalars(select(District))
+    names = [district.name for district in result]
+    assert names == [{"uk": "Святошинський", "en": "Sviatoshynskyi"}]
 
 
 async def test_import_twice_updates_place(db_session):
