@@ -153,9 +153,14 @@ come from `ADMIN_USERNAME` and `ADMIN_PASSWORD`.
 | Suggested places | Change only the status |
 | Places | Create and edit shelters. Text fields are JSON with languages, e.g. `{"uk": "вул. Хрещатик, 1"}` |
 
-To publish a suggested shelter: check the address, find the coordinates
-(e.g. on Google Maps), create a new place in **Places**, then set the
-suggestion status to `approved`. Nothing can be deleted in the admin panel.
+To publish a suggested shelter, open it in **Suggested places** and press
+**Створити укриття**. The form of a new place opens already filled: address,
+type, facilities and comfort index come from the suggestion. The backend also
+looks for the coordinates and the district of the address
+(OpenStreetMap / Nominatim). If they are not found, the fields stay empty and
+the moderator fills them in (e.g. from Google Maps). Always check the
+coordinates, then press **Save**: the place is created and the suggestion
+becomes `approved`. Nothing can be deleted in the admin panel.
 
 ## Database Migrations
 
