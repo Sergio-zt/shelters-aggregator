@@ -327,7 +327,9 @@ export function ConfirmationSheet({
         <p className="Body-M-Regular">
           {feedback ? t('feedback.thanks') : t('add.thanks')}
         </p>
-        {!feedback && <p className="Caption-Regular muted">{t('add.demo')} </p>}
+        {!feedback && apiMode === 'mock' && (
+          <p className="Caption-Regular muted">{t('add.demo')} </p>
+        )}
       </div>
     </Sheet>
   );
