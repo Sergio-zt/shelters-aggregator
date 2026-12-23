@@ -206,6 +206,15 @@ class PlaceAdmin(ModelView, model=Place):
     # SQLAdmin has no field for Float columns, so we choose it ourselves
     form_overrides = {"latitude": FloatField, "longitude": FloatField}
 
+    json_fields = ["name", "address", "type", "capacity_tier", "operating_hours"]
+
+    async def on_model_change(self, data, model, is_created, request):
+        # Called before saving. An empty JSON field in the form is {},
+        # but the API can't show {} -> save "no value" (NULL) instead
+        for field in self.json_fields:
+            if data.get(field) == {}:
+                data[field] = None
+
     async def create_context(self, request):
         # Called when the new shelter page opens.
         # Came from the "Створити укриття" button -> remember the suggestion
