@@ -134,3 +134,18 @@ async def test_saved_place_approves_suggestion(db_session):
     await db_session.refresh(suggestion)
     assert suggestion.status == "approved"
     assert "suggestion_id" not in request.session
+
+
+async def test_empty_json_fields_saved_as_null():
+    # An empty JSON field in the admin form comes as {}
+    data = {
+        "name": {"uk": "Житловий будинок"},
+        "capacity_tier": {},
+        "operating_hours": {},
+    }
+
+    await admin.PlaceAdmin().on_model_change(data, None, True, None)
+
+    assert data["name"] == {"uk": "Житловий будинок"}
+    assert data["capacity_tier"] is None
+    assert data["operating_hours"] is None
