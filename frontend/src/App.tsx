@@ -54,6 +54,7 @@ import {
 import { SearchPanel } from './features/shelters/SearchPanel';
 import type { MenuView } from './features/shelters/MenuSheets';
 import { AppOverlays } from './features/shelters/AppOverlays';
+import { createSearchSelection } from './features/shelters/searchSelection';
 const DesignMap = lazy(() =>
   import('./components/DesignMap').then((module) => ({
     default: module.DesignMap,
@@ -97,16 +98,20 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(
     previewState.selectedId,
   );
+  const [selectedFallback, setSelectedFallback] = useState<Shelter | null>(
+    null,
+  );
   const [feedbackShelterId, setFeedbackShelterId] = useState<string | null>(
     previewState.feedbackShelterId,
   );
-  const selected = catalog.shelters.find((s) => s.id === selectedId) ?? null;
+  const selected =
+    catalog.shelters.find((s) => s.id === selectedId) ?? selectedFallback;
   const feedbackShelter =
     catalog.shelters.find((s) => s.id === feedbackShelterId) ?? null;
-  const setSelected = useCallback(
-    (s: Shelter | null) => setSelectedId(s?.id ?? null),
-    [],
-  );
+  const setSelected = useCallback((s: Shelter | null) => {
+    setSelectedId(s?.id ?? null);
+    setSelectedFallback(null);
+  }, []);
   const setFeedbackShelter = (s: Shelter | null) =>
     setFeedbackShelterId(s?.id ?? null);
   const previousPanel = useRef(displayedOverlay);
@@ -186,13 +191,20 @@ export default function App() {
       if (panelLayout) setOverlay('details');
     });
   const choosePlace = (place: SearchPlace) => {
-    setOverlay(null);
-    setSearchBounds(null);
-    setMoved(false);
-    chooseSearchPlace(place);
-    setSelected(null);
-    setSheetSize('half');
-    inputRef.current?.blur();
+    const catalogShelter = catalog.shelters.find((s) => s.id === place.id);
+    const shelter =
+      catalogShelter ?? createSearchSelection(place, t('common.unspecified'));
+
+    navigate(() => {
+      setSearchBounds(null);
+      setMoved(false);
+      chooseSearchPlace(place);
+      setSelectedId(shelter.id);
+      setSelectedFallback(catalogShelter ? null : shelter);
+      setOverlay('details');
+      setSheetSize('half');
+      inputRef.current?.blur();
+    });
   };
   const clearSearch = () =>
     navigate(() => {
